@@ -16,7 +16,7 @@ yarn install
 
 ### Native V1 transactions
 
-The sUSD withdraw and endoAVS create commands accept `--transactionV1` on clusters that support native V1 messages. Installing the CLI requires Node.js 20.18 or newer because `@solana/kit` is a dependency. The CLI preserves the legacy transaction path by default, carries the compute limit in the V1 header, and converts the existing micro-lamport price to a rounded-up total priority fee.
+The sUSD withdraw and endoAVS create commands accept `--transactionV1` on clusters that support native V1 messages. Installing the CLI requires Node.js 22.12 or newer for Kit’s locked dependencies. The CLI preserves the legacy transaction path by default, carries the compute limit in the V1 header, and converts the existing micro-lamport price to a rounded-up total priority fee.
 
 **!! Important !!**
 
