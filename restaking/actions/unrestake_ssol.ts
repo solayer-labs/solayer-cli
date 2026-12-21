@@ -2,7 +2,8 @@ import restakingProgramIDL from "../utils/restaking_program.json";
 import * as anchor from "@project-serum/anchor";
 import { web3 } from "@coral-xyz/anchor";
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, createApproveInstruction } from "@solana/spl-token";
-import { ComputeBudgetProgram, PublicKey, Keypair, Connection, StakeProgram } from "@solana/web3.js";
+import { applyUnrestakeComputeBudget } from "../utils/computeBudget";
+import { PublicKey, Keypair, Connection, StakeProgram } from "@solana/web3.js";
 import { readFileSync } from "fs";
 import { StakePoolInstruction } from "@solana/spl-stake-pool";
 import { convertFromDecimalBN, loadKeypairFromFile } from "../utils/helpers";
@@ -36,16 +37,7 @@ export async function unrestake(
     const provider = new anchor.AnchorProvider(connection, keypair, {});
     anchor.setProvider(provider);
 
-    // Adjust the compute budget so that the transaction goes through
-    let tx = new anchor.web3.Transaction();
-    tx.add(
-        ComputeBudgetProgram.setComputeUnitLimit({
-            units: 500000
-        }),
-        ComputeBudgetProgram.setComputeUnitPrice({
-            microLamports: 200000,
-        }),
-    )
+    const tx = new anchor.web3.Transaction();
 
     // Create the restaking program from its IDL file
     // RESTAKING_PROGRAM_ID: sSo1iU21jBrU9VaJ8PJib1MtorefUV4fzC9GURa2KNn
@@ -143,6 +135,7 @@ export async function unrestake(
     tx.feePayer = feePayerPublicKey;
     const { blockhash } = await connection.getLatestBlockhash();
     tx.recentBlockhash = blockhash;
+    await applyUnrestakeComputeBudget(connection, tx);
 
     const signature = await web3.sendAndConfirmTransaction(
         connection,
