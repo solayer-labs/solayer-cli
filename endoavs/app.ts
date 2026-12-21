@@ -65,6 +65,11 @@ const main = async () => {
     .option("uri", {
       describe: "URI for the metadata",
       type: "string",
+    })
+    .option("transactionV1", {
+      describe: "Use a native V1 message when the selected cluster supports it",
+      type: "boolean",
+      default: false,
     }).argv;
 
   const action =
@@ -84,6 +89,10 @@ const main = async () => {
         ],
       })
     ).action;
+
+  if (argv.transactionV1 && action !== "create") {
+    throw new Error("--transactionV1 is currently supported only for endoAVS create");
+  }
 
   switch (action) {
     case "create":
@@ -110,7 +119,7 @@ const main = async () => {
           })
         ).avsTokenMintKeyPairPath;
 
-      await createAvs(rpcUrl, keypairPath, avsName, avsTokenMintKeyPairPath);
+      await createAvs(rpcUrl, keypairPath, avsName, avsTokenMintKeyPairPath, argv.transactionV1);
       break;
 
     case "delegate":

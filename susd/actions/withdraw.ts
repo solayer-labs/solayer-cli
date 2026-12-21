@@ -30,6 +30,7 @@ export async function withdraw(
   providerUrl: string,
   keyPairPath: string,
   usdcAmt: number,
+  useTransactionV1 = false,
 ) {
 
   // Set up the environment for the rest of the script
@@ -93,16 +94,6 @@ export async function withdraw(
     true
   );
 
-  // Adjust the compute budget so that the transaction goes through
-  const tx = new Transaction().add(
-    ComputeBudgetProgram.setComputeUnitLimit({
-      units: 1_000_000,
-    }),
-    ComputeBudgetProgram.setComputeUnitPrice({
-      microLamports: 200_000,
-    })
-  );
-
   const withdrawInst = await susdProgram.methods
   .withdraw(nonce, new anchor.BN(usdcAmt * 10 ** 6))
   .accounts({
@@ -120,12 +111,19 @@ export async function withdraw(
     systemProgram: SystemProgram.programId,
   })
   .instruction();
-  
-  tx.add(withdrawInst);
-  try {
-      await sendAndConfirmTransaction(connection, tx, [keypair.payer], {}).then(helper.log);
-  } catch (error) {
-      console.error(error);
+  if (useTransactionV1) {
+    const { sendAndConfirmV1Transaction } = await import("../../utils/transaction-v1");
+    await sendAndConfirmV1Transaction(connection, [withdrawInst], [keypair.payer], {
+      computeUnitLimit: 1_000_000,
+      microLamports: 200_000,
+    }).then(helper.log);
+  } else {
+    const tx = new Transaction().add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 200_000 }),
+      withdrawInst,
+    );
+    await sendAndConfirmTransaction(connection, tx, [keypair.payer], {}).then(helper.log);
   }
 
   console.log(
@@ -136,4 +134,3 @@ export async function withdraw(
     signerSusdVault.address.toBase58()
   );
 }
-  

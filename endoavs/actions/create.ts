@@ -27,7 +27,8 @@ export async function createAvs(
   providerUrl: string,
   keyPairPath: string,
   avsName: string,
-  avsTokenMintKeyPairPath: string
+  avsTokenMintKeyPairPath: string,
+  useTransactionV1 = false
 ) {
 
   // Set up the environment for the rest of the script
@@ -57,49 +58,47 @@ export async function createAvs(
     endoavsProgram.programId
   )[0];
 
-  // Adjust the compute budget so that the transaction goes through
-  try {
+  // Create the transaction that calls the create() method on the endoAVS program
+  const createTx = await endoavsProgram.methods
+    .create(avsName)
+    .accounts({
+      endoAvs:          endoavs,
+      authority:        keypair.publicKey,
+      createFeeRecipient: ENDOAVS_FEE_ADDRESS,
+      avsTokenMint:     avsTokenMint.publicKey,
+      avsTokenMetadata: metaplex
+        .nfts()
+        .pdas()
+        .metadata({ mint: avsTokenMint.publicKey }),
+      delegatedTokenVault: getAssociatedTokenAddressSync(
+        DELEGATED_TOKEN_MINT_ID,
+        endoavs,
+        true
+      ),
+      delegatedTokenMint:     DELEGATED_TOKEN_MINT_ID,
+      tokenProgram:           TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      tokenMetadataProgram:   METADATA_PROGRAM_ID,
+      systemProgram:          SystemProgram.programId,
+      rent:                   anchor.web3.SYSVAR_RENT_PUBKEY,
+    })
+    .signers([keypair.payer, avsTokenMint])
+    .transaction();
+
+  // Construct the transaction and send it
+  if (useTransactionV1) {
+    const { sendAndConfirmV1Transaction } = await import("../../utils/transaction-v1");
+    await sendAndConfirmV1Transaction(connection, createTx.instructions, [keypair.payer, avsTokenMint], {
+      computeUnitLimit: 1_000_000,
+      microLamports: 100_000,
+    }).then(helper.log);
+  } else {
     const tx = new Transaction().add(
-      ComputeBudgetProgram.setComputeUnitLimit({
-        units: 1_000_000
-      }),
-      ComputeBudgetProgram.setComputeUnitPrice({
-        microLamports: 100_000,
-      }),
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 }),
+      createTx,
     );
-
-    // Create the transaction that calls the create() method on the endoAVS program
-    const createTx = await endoavsProgram.methods
-      .create(avsName)
-      .accounts({
-        endoAvs:          endoavs,
-        authority:        keypair.publicKey,
-        createFeeRecipient: ENDOAVS_FEE_ADDRESS,
-        avsTokenMint:     avsTokenMint.publicKey,
-        avsTokenMetadata: metaplex
-          .nfts()
-          .pdas()
-          .metadata({ mint: avsTokenMint.publicKey }),
-        delegatedTokenVault: getAssociatedTokenAddressSync(
-          DELEGATED_TOKEN_MINT_ID,
-          endoavs,
-          true
-        ),
-        delegatedTokenMint:     DELEGATED_TOKEN_MINT_ID,
-        tokenProgram:           TOKEN_PROGRAM_ID,
-        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
-        tokenMetadataProgram:   METADATA_PROGRAM_ID,
-        systemProgram:          SystemProgram.programId,
-        rent:                   anchor.web3.SYSVAR_RENT_PUBKEY,
-      })
-      .signers([keypair.payer, avsTokenMint])
-      .transaction();
-
-      // Construct the transaction and send it
-      tx.add(createTx);
-      await sendAndConfirmTransaction(connection, tx, [keypair.payer, avsTokenMint], {}).then(helper.log);
-    console.log("Endogenous AVS created successfully with address: ", endoavs.toString());
-  } catch (error) {
-    console.error("Error creating endogenous AVS:", error);
+    await sendAndConfirmTransaction(connection, tx, [keypair.payer, avsTokenMint], {}).then(helper.log);
   }
+  console.log("Endogenous AVS created successfully with address: ", endoavs.toString());
 }

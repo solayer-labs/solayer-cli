@@ -14,6 +14,10 @@ yarn install
 
 ## CLI Commands
 
+### Native V1 transactions
+
+The sUSD withdraw and endoAVS create commands accept `--transactionV1` on clusters that support native V1 messages. Installing the CLI requires Node.js 20.18 or newer because `@solana/kit` is a dependency. The CLI preserves the legacy transaction path by default, carries the compute limit in the V1 header, and converts the existing micro-lamport price to a rounded-up total priority fee.
+
 **!! Important !!**
 
 Do refer to the respective `README.md` files in the `restaking`, `endoavs`, `susd` and `swqos` folders for the CLI commands to interact with our restaking, endoAVS, and sUSD programs respectively: 

@@ -23,6 +23,11 @@ const main = async () => {
       describe: "Amount of USDC deposit or sUSD to withdraw",
       type: "number",
     })
+    .option("transactionV1", {
+      describe: "Use a native V1 message when the selected cluster supports it",
+      type: "boolean",
+      default: false,
+    }).argv;
 
   const action =
     argv.action ||
@@ -53,10 +58,13 @@ const main = async () => {
         ).amount);
 
       if (action === "deposit") {
+        if (argv.transactionV1) {
+          throw new Error("--transactionV1 is currently supported only for sUSD withdraw");
+        }
         console.log(amount);
         await deposit(rpcUrl, keypairPath, amount);
       } else {
-        await withdraw(rpcUrl, keypairPath, amount);
+        await withdraw(rpcUrl, keypairPath, amount, argv.transactionV1);
       }
       break;
 
