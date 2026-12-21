@@ -4,12 +4,13 @@ This repository contains TypeScript implementations for interacting with Solayer
 
 ## Installation
 
-Clone this repository and install the dependencies:
+Use Node.js 20.18 or newer and Yarn Classic. Clone the repository and install the dependencies.
 
 ```
 git clone git@github.com:solayer-labs/solayer-cli.git
 cd solayer-cli
 yarn install
+yarn test
 ```
 
 ## CLI Commands

@@ -1,6 +1,5 @@
 import {
   SystemProgram,
-  PublicKey,
   Keypair,
   Connection,
   sendAndConfirmTransaction,
@@ -16,6 +15,7 @@ import {
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import * as helper from "../utils/helpers";
+import { derivePoolAndProof } from "../utils/pda";
 import { USDC_MINT, SUSD_POOL, SUSD_MINT } from "../utils/constants";
 import { readFileSync } from "fs";
 
@@ -50,13 +50,10 @@ export async function deposit(
 
   const nonce = new anchor.BN(Math.random() * 100_000_000);
 
-  const [pool] = PublicKey.findProgramAddressSync(
-    [
-        Buffer.from("pool"),
-        USDC_MINT.toBuffer(),
-        SUSD_MINT.toBuffer(),
-    ],
-    susdProgram.programId
+  const { pool, proof: depositProof } = await derivePoolAndProof(
+    "deposit",
+    keypair.publicKey,
+    BigInt(nonce.toString()),
   );
 
   const signerUsdcTokenAccount = getAssociatedTokenAddressSync(
@@ -78,16 +75,6 @@ export async function deposit(
       TOKEN_2022_PROGRAM_ID
   );
 
-  const [depositProof] = PublicKey.findProgramAddressSync(
-      [
-          Buffer.from("deposit_proof"),
-          pool.toBuffer(),
-          keypair.publicKey.toBuffer(),
-          nonce.toArrayLike(Buffer, "be", 8),
-      ],
-      susdProgram.programId
-  );
-  
     // Adjust the compute budget so that the transaction goes through
     const tx = new Transaction().add(
       ComputeBudgetProgram.setComputeUnitLimit({

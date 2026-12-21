@@ -1,6 +1,5 @@
 import {
   SystemProgram,
-  PublicKey,
   Keypair,
   Connection,
   sendAndConfirmTransaction,
@@ -17,6 +16,7 @@ import {
   getOrCreateAssociatedTokenAccount
 } from "@solana/spl-token";
 import * as helper from "../utils/helpers";
+import { derivePoolAndProof } from "../utils/pda";
 import { USDC_MINT, SUSD_POOL, SUSD_MINT } from "../utils/constants";
 import { readFileSync } from "fs";
 
@@ -50,13 +50,10 @@ export async function withdraw(
 
   const nonce = new anchor.BN(Math.random() * 100_000_000);
 
-  const [pool] = PublicKey.findProgramAddressSync(
-    [
-        Buffer.from("pool"),
-        USDC_MINT.toBuffer(),
-        SUSD_MINT.toBuffer(),
-    ],
-    susdProgram.programId
+  const { pool, proof: withdrawProof } = await derivePoolAndProof(
+    "withdraw",
+    keypair.publicKey,
+    BigInt(nonce.toString()),
   );
 
   const signerSusdVault = await getOrCreateAssociatedTokenAccount(
@@ -75,16 +72,6 @@ export async function withdraw(
     pool,
     true,
     TOKEN_2022_PROGRAM_ID
-  );
-
-  const [withdrawProof] = PublicKey.findProgramAddressSync(
-    [
-      Buffer.from("withdraw_proof"),
-      pool.toBuffer(),
-      keypair.publicKey.toBuffer(),
-      nonce.toArrayLike(Buffer, "be", 8),
-    ],
-    susdProgram.programId
   );
 
   const signerUsdcTokenAccount = getAssociatedTokenAddressSync(

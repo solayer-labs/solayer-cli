@@ -1,4 +1,4 @@
-import { SystemProgram, PublicKey, Keypair, Connection, Transaction, ComputeBudgetProgram, sendAndConfirmTransaction } from "@solana/web3.js";
+import { SystemProgram, Keypair, Connection, Transaction, ComputeBudgetProgram, sendAndConfirmTransaction } from "@solana/web3.js";
 import * as anchor from "@project-serum/anchor";
 import endoavsProgramIDL from "../utils/endoavs_program.json";
 import {
@@ -8,10 +8,10 @@ import {
 } from "@solana/spl-token";
 import { Metaplex } from "@metaplex-foundation/js";
 import * as helper from "../utils/helpers";
+import { deriveEndoAvs } from "../utils/pda";
 import {
   DELEGATED_TOKEN_MINT_ID,
   METADATA_PROGRAM_ID,
-  PDA_SEED,
   PROGRAM_ID,
   ENDOAVS_FEE_ADDRESS,
 } from "../utils/constants";
@@ -52,10 +52,7 @@ export async function createAvs(
   const avsTokenMint = Keypair.fromSecretKey(
     new Uint8Array(JSON.parse(readFileSync(avsTokenMintKeyPairPath).toString()))
   );
-  const endoavs = PublicKey.findProgramAddressSync(
-    [Buffer.from(PDA_SEED), avsTokenMint.publicKey.toBuffer()],
-    endoavsProgram.programId
-  )[0];
+  const endoavs = await deriveEndoAvs(avsTokenMint.publicKey);
 
   // Adjust the compute budget so that the transaction goes through
   try {
